@@ -56,18 +56,34 @@ app.use((req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
+const isVercel = process.env.VERCEL === '1';
 
-// Sync database and start server
-db.sequelize.sync({ alter: true })
-  .then(() => {
-    console.log('Database synced successfully');
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Server is running on http://0.0.0.0:${PORT}`);
-      console.log(`Accessible from network at http://192.168.1.66:${PORT}`);
+// For Vercel serverless, we export the app without calling listen
+// For local development, we sync database and start the server
+if (!isVercel) {
+  // Sync database and start server (development only)
+  db.sequelize.sync({ alter: true })
+    .then(() => {
+      console.log('Database synced successfully');
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Server is running on http://0.0.0.0:${PORT}`);
+        console.log(`Accessible from network at http://192.168.1.66:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to sync database:', err);
     });
-  })
-  .catch((err) => {
-    console.error('Failed to sync database:', err);
-  });
+} else {
+  // For Vercel: Test database connection without sync
+  db.sequelize.authenticate()
+    .then(() => {
+      console.log('Database connection established');
+    })
+    .catch((err) => {
+      console.error('Failed to connect to database:', err);
+    });
+}
 
+// Export for Vercel
 module.exports = app;
+

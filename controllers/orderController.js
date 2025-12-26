@@ -1,5 +1,6 @@
 const { Order, OrderItem, Cart, Product, User, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const { getFileUrl } = require('../middlewares/uploadMiddleware');
 
 // Create order from cart
 exports.createOrder = async (req, res) => {
@@ -273,8 +274,11 @@ exports.uploadPaymentProof = async (req, res) => {
             });
         }
 
+        // Handle image upload (Vercel Blob or local)
+        const paymentProofUrl = await getFileUrl(req);
+
         await order.update({
-            payment_proof: req.file.filename,
+            payment_proof: paymentProofUrl,
             payment_method: req.body.payment_method || order.payment_method
         });
 

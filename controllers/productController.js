@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { Product } = require('../models');
+const { getFileUrl, isVercel } = require('../middlewares/uploadMiddleware');
 
 // Get all products
 exports.getAllProducts = async (req, res) => {
@@ -108,13 +109,16 @@ exports.createProduct = async (req, res) => {
     try {
         const { name, description, price, category, stock } = req.body;
 
+        // Handle image upload (Vercel Blob or local)
+        const imageUrl = await getFileUrl(req);
+
         const product = await Product.create({
             name,
             description,
             price,
             category,
             stock,
-            image: req.file ? req.file.filename : null
+            image: imageUrl
         });
 
         res.status(201).json({
@@ -148,7 +152,8 @@ exports.updateProduct = async (req, res) => {
 
         const updateData = { name, description, price, category, stock };
         if (req.file) {
-            updateData.image = req.file.filename;
+            // Handle image upload (Vercel Blob or local)
+            updateData.image = await getFileUrl(req);
         }
 
         await product.update(updateData);
